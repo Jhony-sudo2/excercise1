@@ -1,0 +1,97 @@
+openapi: 3.0.3
+info:
+  title: API de Gestión Académica
+  version: 1.0.0
+  description: API para registrar estudiantes y cursos, asignar cursos y consultar las asignaciones.
+servers:
+  - url: http://localhost:8080
+paths:
+  /api/students:
+    post:
+      summary: Registrar estudiante
+      description: El carné debe ser único y nombre y correo son obligatorios.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateStudent'}
+            example: {studentCard: '20210001', name: 'Juan Pérez', email: 'juan@example.com'}
+      responses:
+        '201': {description: Estudiante registrado, content: {application/json: {schema: {$ref: '#/components/schemas/Student'}}}}
+        '400': {description: Entrada inválida, content: {application/problem+json: {schema: {$ref: '#/components/schemas/ProblemDetail'}}}}
+        '409': {description: Carné duplicado, content: {application/problem+json: {schema: {$ref: '#/components/schemas/ProblemDetail'}}}
+  /api/courses:
+    post:
+      summary: Registrar curso
+      description: El código debe ser único y el cupo mayor que cero.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateCourse'}
+            example: {code: PROG101, name: Programación I, capacity: 30}
+      responses:
+        '201': {description: Curso registrado, content: {application/json: {schema: {$ref: '#/components/schemas/Course'}}}}
+        '400': {description: Entrada inválida, content: {application/problem+json: {schema: {$ref: '#/components/schemas/ProblemDetail'}}}}
+        '409': {description: Código duplicado, content: {application/problem+json: {schema: {$ref: '#/components/schemas/ProblemDetail'}}}
+  /api/students/{studentId}/courses:
+    parameters:
+      - {name: studentId, in: path, required: true, schema: {type: integer, format: int64, minimum: 1}}
+    post:
+      summary: Asignar curso a estudiante
+      description: Requiere estudiante y curso existentes. Rechaza asignaciones duplicadas y cursos llenos. La asignación bloquea el curso durante la transacción para respetar el cupo bajo concurrencia.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AssignCourse'}
+            example: {courseId: 1}
+      responses:
+        '201': {description: Asignación creada}
+        '400': {description: Entrada inválida, content: {application/problem+json: {schema: {$ref: '#/components/schemas/ProblemDetail'}}}}
+        '404': {description: Estudiante o curso inexistente, content: {application/problem+json: {schema: {$ref: '#/components/schemas/ProblemDetail'}}}}
+        '409': {description: Asignación duplicada, content: {application/problem+json: {schema: {$ref: '#/components/schemas/ProblemDetail'}}}}
+        '422': {description: Curso lleno, content: {application/problem+json: {schema: {$ref: '#/components/schemas/ProblemDetail'}}}
+    get:
+      summary: Consultar cursos de un estudiante
+      description: Requiere que el estudiante exista; devuelve una lista vacía si no tiene asignaciones.
+      responses:
+        '200': {description: Cursos asignados}
+        '400': {description: Identificador inválido}
+        '404': {description: Estudiante inexistente, content: {application/problem+json: {schema: {$ref: '#/components/schemas/ProblemDetail'}}}}
+components:
+  schemas:
+    CreateStudent:
+      type: object
+      required: [studentCard, name, email]
+      properties:
+        studentCard: {type: string, maxLength: 30}
+        name: {type: string, maxLength: 120}
+        email: {type: string, format: email, maxLength: 254}
+    Student:
+      allOf: [{$ref: '#/components/schemas/CreateStudent'}]
+      properties: {id: {type: integer, format: int64}}
+    CreateCourse:
+      type: object
+      required: [code, name, capacity]
+      properties:
+        code: {type: string, maxLength: 30}
+        name: {type: string, maxLength: 120}
+        capacity: {type: integer, minimum: 1}
+    Course:
+      allOf: [{$ref: '#/components/schemas/CreateCourse'}]
+      properties: {id: {type: integer, format: int64}}
+    AssignCourse:
+      type: object
+      required: [courseId]
+      properties: {courseId: {type: integer, format: int64, minimum: 1}}
+    ProblemDetail:
+      type: object
+      required: [type, title, status, detail, instance]
+      properties:
+        type: {type: string, format: uri}
+        title: {type: string}
+        status: {type: integer}
+        detail: {type: string}
+        instance: {type: string, format: uri}
+        errors: {type: object, additionalProperties: {type: string}}

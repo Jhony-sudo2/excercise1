@@ -1,5 +1,3 @@
 package com.sa.excercise1.students.domain;
 
-public class Student {
-    
-}
+public record Student(Long id, String studentCard, String name, String email) {}
