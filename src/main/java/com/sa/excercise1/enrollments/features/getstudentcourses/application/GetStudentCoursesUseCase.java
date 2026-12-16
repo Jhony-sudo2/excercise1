@@ -32,7 +32,7 @@ public class GetStudentCoursesUseCase {
             .map(
                 c ->
                     new GetStudentCoursesResult.CourseItem(
-                        c.id(), c.code(), c.name(), c.capacity()))
+                        c.id(), c.code(), c.name(), c.capacity(), c.availableSeats()))
             .toList();
     return new GetStudentCoursesResult(result);
   }

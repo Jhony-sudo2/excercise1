@@ -1,36 +1,38 @@
 ﻿# API de Gestión Académica
 
-API REST para registrar estudiantes y cursos, asignar cursos con control de cupos y consultar los cursos de cada estudiante.
+API REST para registrar estudiantes y cursos, asignar cursos con control transaccional de cupos y consultar estudiantes asignados por intervalo de fechas.
 
-## Tecnologías
+## Tecnologías y arquitectura
 
-- Java 21 y Spring Boot 4.2
-- Spring Web MVC, Spring Data JPA y Jakarta Bean Validation
-- H2 como base de datos predeterminada y Flyway para el esquema
-- Springdoc OpenAPI y Swagger UI
+- Java 21, Spring Boot 4.2, Spring Web MVC y Spring Data JPA.
+- PostgreSQL como base de datos de ejecución; H2 solo para pruebas.
+- Flyway administra el esquema. `ddl-auto` está configurado como `validate`.
+- Springdoc publica OpenAPI y Swagger UI.
+- El paquete raíz es `com.sa.excercise1`. Los módulos son `students`, `courses` y `enrollments`; los endpoints usan REPR y los casos de uso reciben Commands o Queries.
 
-## Arquitectura
+La asignación bloquea la fila del curso con `PESSIMISTIC_WRITE`, descuenta un asiento mediante una actualización condicional y registra la asignación dentro de la misma transacción. La migración añade una restricción `CHECK` que impide cupos negativos. Las consultas por fecha enlazan los valores `from` y `to` como parámetros de repositorio.
 
-El paquete raíz es `com.sa.excercise1`, según el proyecto actual. `students`, `courses` y `enrollments` son módulos de negocio. Cada operación tiene un slice propio con `web` (Endpoint REPR y tipos internos Request/Response/WebMapper) y `application` (Command o Query, UseCase y Result). Los casos de uso dependen de puertos definidos en Application. Infrastructure contiene adaptadores, entidades JPA separadas del dominio y mappers.
+## Base de datos local
 
-El dominio no depende de Spring ni de JPA. Los módulos se comunican mediante contratos públicos `application/api`. La asignación es transaccional y bloquea pesimistamente el curso antes de comprobar el cupo. Flyway crea restricciones únicas, claves foráneas y el CHECK de capacidad; Hibernate valida el esquema.
+1. Copia `.env.example` como `.env` y reemplaza `POSTGRES_PASSWORD` y `DB_PASSWORD` por una contraseña local. `.env` está excluido de Git.
+2. Inicia PostgreSQL con `docker compose up -d`.
+3. Ejecuta la API con `./mvnw spring-boot:run` (Windows: `.\mvnw.cmd spring-boot:run`).
+
+Compose mantiene los datos en el volumen persistente `postgres_data`. La aplicación carga `.env` y conecta a `localhost:5432` por defecto. Si cambias el puerto, actualiza `POSTGRES_PORT` y `DB_URL`; si cambias la base, actualiza `POSTGRES_DB` y el nombre de la base en `DB_URL`.
+
+Para detener PostgreSQL sin borrar los datos, ejecuta `docker compose down`. El volumen se conserva.
 
 ## Endpoints
 
-| Método | Ruta | Resultado |
+| Método | Ruta | Descripción |
 |---|---|---|
-| POST | `/api/students` | Registra un estudiante (201) |
-| POST | `/api/courses` | Registra un curso (201) |
-| POST | `/api/students/{studentId}/courses` | Asigna un curso (201) |
-| GET | `/api/students/{studentId}/courses` | Lista los cursos del estudiante (200) |
+| POST | `/api/students` | Registra estudiante; carné único. |
+| POST | `/api/courses` | Registra curso; código único. Devuelve cupo total y disponible. |
+| POST | `/api/students/{studentId}/courses` | Asigna un curso, registra `assignedAt` y descuenta un asiento atómicamente. |
+| GET | `/api/students/{studentId}/courses` | Lista cursos asignados y asientos disponibles. |
+| GET | `/api/courses/{code}/students?from=...&to=...` | Lista estudiantes por fecha de asignación, con fechas inclusivas. Usa fechas RFC 3339, por ejemplo `2026-12-01T00:00:00Z`. |
 
-Carné y código de curso son únicos. Las asignaciones repetidas se rechazan y no se permite exceder la capacidad. Los errores usan Problem Details (RFC 9457), con errores de campo en validaciones.
-
-## Ejecución
-
-Requiere JDK 21 o superior. En Windows, ejecuta `.\mvnw.cmd spring-boot:run`; en Linux/macOS, `./mvnw spring-boot:run`. La configuración predeterminada inicia H2 en memoria y no requiere servicios externos. La consola H2 está en `http://localhost:8080/h2-console` (JDBC URL: `jdbc:h2:mem:academic`).
-
-Swagger UI: `http://localhost:8080/swagger-ui.html`. OpenAPI JSON: `http://localhost:8080/v3/api-docs`.
+La asignación rechaza estudiantes o cursos inexistentes, duplicados y cursos sin cupo. Si no hay cupo, no inserta la asignación ni modifica el contador. Los errores siguen Problem Details (RFC 9457).
 
 ## Ejemplos
 
@@ -55,10 +57,16 @@ Content-Type: application/json
 {"courseId":1}
 ```
 
-## Compilación y pruebas
+```http
+GET /api/courses/PROG101/students?from=2026-12-01T00:00:00Z&to=2026-12-31T23:59:59Z
+```
+
+## Migraciones y pruebas
+
+`V1` conserva el esquema inicial; `V2` agrega cupos disponibles, fecha de asignación y el índice para consultar por curso y fecha.
 
 ```powershell
 .\mvnw.cmd clean verify
 ```
 
-La especificación YAML está en [docs/openapi.yaml](docs/openapi.yaml); Swagger UI refleja los contratos activos de la aplicación.
+Las pruebas usan H2 con las mismas migraciones. Swagger UI está disponible en `http://localhost:8080/swagger-ui.html`; OpenAPI JSON en `http://localhost:8080/v3/api-docs`.

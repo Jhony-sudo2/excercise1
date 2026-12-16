@@ -19,7 +19,10 @@ public class CreateCourseUseCase {
     if (courses.existsByCode(command.code()))
       throw new CourseCodeAlreadyExistsException(command.code());
     Course saved =
-        courses.save(new Course(null, command.code(), command.name(), command.capacity()));
-    return new CreateCourseResult(saved.id(), saved.code(), saved.name(), saved.capacity());
+        courses.save(
+            new Course(
+                null, command.code(), command.name(), command.capacity(), command.capacity()));
+    return new CreateCourseResult(
+        saved.id(), saved.code(), saved.name(), saved.capacity(), saved.availableSeats());
   }
 }

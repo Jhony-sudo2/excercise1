@@ -34,7 +34,12 @@ public class AssignCourseEndpoint {
           @Positive(message = "El identificador del curso debe ser positivo")
           Long courseId) {}
 
-  private record AssignCourseResponse(Long id, Long studentId, Long courseId) {}
+  private record AssignCourseResponse(
+      Long id,
+      Long studentId,
+      Long courseId,
+      java.time.OffsetDateTime assignedAt,
+      int availableSeats) {}
 
   private static final class WebMapper {
     private WebMapper() {}
@@ -44,7 +49,8 @@ public class AssignCourseEndpoint {
     }
 
     static AssignCourseResponse toResponse(AssignCourseResult r) {
-      return new AssignCourseResponse(r.id(), r.studentId(), r.courseId());
+      return new AssignCourseResponse(
+          r.id(), r.studentId(), r.courseId(), r.assignedAt(), r.availableSeats());
     }
   }
 }

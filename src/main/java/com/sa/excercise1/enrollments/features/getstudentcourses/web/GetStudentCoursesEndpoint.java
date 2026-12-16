@@ -26,14 +26,18 @@ public class GetStudentCoursesEndpoint {
     return WebMapper.toResponse(useCase.handle(new GetStudentCoursesQuery(studentId)));
   }
 
-  private record GetStudentCoursesResponse(Long id, String code, String name, int capacity) {}
+  private record GetStudentCoursesResponse(
+      Long id, String code, String name, int capacity, int availableSeats) {}
 
   private static final class WebMapper {
     private WebMapper() {}
 
     static List<GetStudentCoursesResponse> toResponse(GetStudentCoursesResult r) {
       return r.courses().stream()
-          .map(c -> new GetStudentCoursesResponse(c.id(), c.code(), c.name(), c.capacity()))
+          .map(
+              c ->
+                  new GetStudentCoursesResponse(
+                      c.id(), c.code(), c.name(), c.capacity(), c.availableSeats()))
           .toList();
     }
   }

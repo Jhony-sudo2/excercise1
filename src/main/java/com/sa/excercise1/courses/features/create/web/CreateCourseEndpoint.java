@@ -38,7 +38,8 @@ public class CreateCourseEndpoint {
           String name,
       @Positive(message = "El cupo debe ser mayor que cero") int capacity) {}
 
-  private record CreateCourseResponse(Long id, String code, String name, int capacity) {}
+  private record CreateCourseResponse(
+      Long id, String code, String name, int capacity, int availableSeats) {}
 
   private static final class WebMapper {
     private WebMapper() {}
@@ -48,7 +49,7 @@ public class CreateCourseEndpoint {
     }
 
     static CreateCourseResponse toResponse(CreateCourseResult r) {
-      return new CreateCourseResponse(r.id(), r.code(), r.name(), r.capacity());
+      return new CreateCourseResponse(r.id(), r.code(), r.name(), r.capacity(), r.availableSeats());
     }
   }
 }

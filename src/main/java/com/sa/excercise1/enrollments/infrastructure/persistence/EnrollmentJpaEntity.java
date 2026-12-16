@@ -1,6 +1,7 @@
 package com.sa.excercise1.enrollments.infrastructure.persistence;
 
 import jakarta.persistence.*;
+import java.time.OffsetDateTime;
 
 @Entity
 @Table(name = "enrollments")
@@ -15,12 +16,16 @@ public class EnrollmentJpaEntity {
   @Column(name = "course_id", nullable = false)
   private Long courseId;
 
+  @Column(name = "assigned_at", nullable = false)
+  private OffsetDateTime assignedAt;
+
   protected EnrollmentJpaEntity() {}
 
-  public EnrollmentJpaEntity(Long id, Long studentId, Long courseId) {
+  public EnrollmentJpaEntity(Long id, Long studentId, Long courseId, OffsetDateTime assignedAt) {
     this.id = id;
     this.studentId = studentId;
     this.courseId = courseId;
+    this.assignedAt = assignedAt;
   }
 
   public Long getId() {
@@ -33,5 +38,9 @@ public class EnrollmentJpaEntity {
 
   public Long getCourseId() {
     return courseId;
+  }
+
+  public OffsetDateTime getAssignedAt() {
+    return assignedAt;
   }
 }

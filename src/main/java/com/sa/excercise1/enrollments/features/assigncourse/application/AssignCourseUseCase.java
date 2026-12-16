@@ -8,6 +8,8 @@ import com.sa.excercise1.enrollments.application.port.out.IEnrollmentRepository;
 import com.sa.excercise1.enrollments.domain.Enrollment;
 import com.sa.excercise1.students.application.api.IStudentLookup;
 import com.sa.excercise1.students.application.exception.StudentNotFoundException;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,10 +33,16 @@ public class AssignCourseUseCase {
     Course course = courses.getForUpdate(command.courseId());
     if (enrollments.existsByStudentIdAndCourseId(command.studentId(), command.courseId()))
       throw new EnrollmentAlreadyExistsException(command.studentId(), command.courseId());
-    if (enrollments.countByCourseId(command.courseId()) >= course.capacity())
+    if (!courses.decrementAvailableSeat(course.id()))
       throw new CourseFullException(command.courseId());
+    OffsetDateTime assignedAt = OffsetDateTime.now(ZoneOffset.UTC);
     Enrollment saved =
-        enrollments.save(new Enrollment(null, command.studentId(), command.courseId()));
-    return new AssignCourseResult(saved.id(), saved.studentId(), saved.courseId());
+        enrollments.save(new Enrollment(null, command.studentId(), command.courseId(), assignedAt));
+    return new AssignCourseResult(
+        saved.id(),
+        saved.studentId(),
+        saved.courseId(),
+        saved.assignedAt(),
+        course.availableSeats() - 1);
   }
 }

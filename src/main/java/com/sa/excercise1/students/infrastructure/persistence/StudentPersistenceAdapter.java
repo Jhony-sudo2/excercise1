@@ -3,6 +3,8 @@ package com.sa.excercise1.students.infrastructure.persistence;
 import com.sa.excercise1.students.application.api.IStudentLookup;
 import com.sa.excercise1.students.application.port.out.IStudentRepository;
 import com.sa.excercise1.students.domain.Student;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Repository;
 
@@ -29,5 +31,9 @@ public class StudentPersistenceAdapter implements IStudentRepository, IStudentLo
 
   public boolean existsById(Long id) {
     return repository.existsById(id);
+  }
+
+  public List<Student> findByIds(Collection<Long> ids) {
+    return repository.findAllById(ids).stream().map(StudentPersistenceMapper::toDomain).toList();
   }
 }

@@ -18,13 +18,17 @@ public class CourseJpaEntity {
   @Column(nullable = false)
   private int capacity;
 
+  @Column(name = "available_seats", nullable = false)
+  private int availableSeats;
+
   protected CourseJpaEntity() {}
 
-  public CourseJpaEntity(Long id, String code, String name, int capacity) {
+  public CourseJpaEntity(Long id, String code, String name, int capacity, int availableSeats) {
     this.id = id;
     this.code = code;
     this.name = name;
     this.capacity = capacity;
+    this.availableSeats = availableSeats;
   }
 
   public Long getId() {
@@ -41,5 +45,9 @@ public class CourseJpaEntity {
 
   public int getCapacity() {
     return capacity;
+  }
+
+  public int getAvailableSeats() {
+    return availableSeats;
   }
 }

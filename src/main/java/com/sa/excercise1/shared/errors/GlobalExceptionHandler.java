@@ -28,6 +28,11 @@ public class GlobalExceptionHandler {
     return problem(HttpStatus.CONFLICT, "Conflicto", ex.getMessage(), req);
   }
 
+  @ExceptionHandler(InvalidInputException.class)
+  ProblemDetail invalidInput(InvalidInputException ex, HttpServletRequest req) {
+    return problem(HttpStatus.BAD_REQUEST, "Solicitud inválida", ex.getMessage(), req);
+  }
+
   @ExceptionHandler(CourseFullException.class)
   ProblemDetail full(CourseFullException ex, HttpServletRequest req) {
     return problem(HttpStatus.UNPROCESSABLE_ENTITY, "Curso sin cupos", ex.getMessage(), req);

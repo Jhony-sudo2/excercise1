@@ -1,6 +1,7 @@
 package com.sa.excercise1.courses.infrastructure.persistence;
 
 import com.sa.excercise1.courses.application.api.ICourseCatalog;
+import com.sa.excercise1.courses.application.exception.CourseNotFoundByCodeException;
 import com.sa.excercise1.courses.application.exception.CourseNotFoundException;
 import com.sa.excercise1.courses.application.port.out.ICourseRepository;
 import com.sa.excercise1.courses.domain.Course;
@@ -35,6 +36,17 @@ public class CoursePersistenceAdapter implements ICourseRepository, ICourseCatal
 
   public Course getForUpdate(Long id) {
     return findByIdForUpdate(id).orElseThrow(() -> new CourseNotFoundException(id));
+  }
+
+  public Course getByCode(String code) {
+    return repository
+        .findByCode(code)
+        .map(CoursePersistenceMapper::toDomain)
+        .orElseThrow(() -> new CourseNotFoundByCodeException(code));
+  }
+
+  public boolean decrementAvailableSeat(Long courseId) {
+    return repository.decrementAvailableSeats(courseId) == 1;
   }
 
   public List<Course> findByIds(Collection<Long> ids) {
