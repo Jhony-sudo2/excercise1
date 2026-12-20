@@ -17,3 +17,15 @@ spring:
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
+security:
+  jwt:
+    issuer: ${JWT_ISSUER}
+    secret-base64: ${JWT_SECRET_BASE64}
+    expiration: ${JWT_EXPIRATION:PT15M}
+  accounts:
+    admin:
+      username: ${AUTH_ADMIN_USERNAME}
+      password: ${AUTH_ADMIN_PASSWORD}
+    student:
+      username: ${AUTH_STUDENT_USERNAME}
+      password: ${AUTH_STUDENT_PASSWORD}

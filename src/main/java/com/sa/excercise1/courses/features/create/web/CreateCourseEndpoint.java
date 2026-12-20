@@ -7,6 +7,8 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import java.net.URI;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -14,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@SecurityRequirement(name = "bearerAuth")
 public class CreateCourseEndpoint {
   private final CreateCourseUseCase useCase;
 
@@ -22,6 +25,7 @@ public class CreateCourseEndpoint {
   }
 
   @PostMapping("/api/courses")
+  @Operation(description = "Requiere el permiso courses:write.")
   public ResponseEntity<CreateCourseResponse> create(
       @Valid @RequestBody CreateCourseRequest request) {
     CreateCourseResult result = useCase.handle(WebMapper.toCommand(request));

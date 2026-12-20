@@ -1,0 +1,73 @@
+@host = http://localhost:8080
+@adminUsername = {{AUTH_ADMIN_USERNAME}}
+@adminPassword = {{AUTH_ADMIN_PASSWORD}}
+@studentUsername = {{AUTH_STUDENT_USERNAME}}
+@studentPassword = {{AUTH_STUDENT_PASSWORD}}
+
+# Define these private HTTP-client variables from your local .env. Keep passwords out of Git.
+
+### Inicia sesión como administrador. Respuesta observada: 200 OK.
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "{{adminUsername}}",
+  "password": "{{adminPassword}}"
+}
+
+> {% client.global.set("adminToken", response.body.accessToken); %}
+
+### Crea un estudiante para usarlo en la consulta de lectura.
+# Cambia carné y correo si vuelves a ejecutar este archivo contra la misma base.
+POST {{host}}/api/students
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "studentCard": "SEC-2026-01",
+  "name": "Estudiante de prueba",
+  "email": "security-test@example.com"
+}
+
+> {% client.global.set("studentId", response.body.id); %}
+
+### Acceso autenticado permitido. Respuesta observada: 200 OK y lista vacía.
+GET {{host}}/api/students/{{studentId}}/courses
+Authorization: Bearer {{adminToken}}
+
+# HTTP/1.1 200
+# Content-Type: application/json
+# []
+
+### Sin token. Respuesta observada: 401 Unauthorized en Problem Details.
+GET {{host}}/api/students/{{studentId}}/courses
+
+# HTTP/1.1 401
+# Content-Type: application/problem+json
+# {"type":"https://excercise1.local/problems/401","title":"No autenticado","status":401,"detail":"Se requiere un token Bearer válido","instance":"/api/students/{{studentId}}/courses"}
+
+### Inicia sesión como estudiante: su token no incluye courses:write.
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "{{studentUsername}}",
+  "password": "{{studentPassword}}"
+}
+
+> {% client.global.set("studentToken", response.body.accessToken); %}
+
+### Token válido sin permiso courses:write. Respuesta observada: 403 Forbidden.
+POST {{host}}/api/courses
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{
+  "code": "DENIED-101",
+  "name": "Curso sin permiso",
+  "capacity": 10
+}
+
+# HTTP/1.1 403
+# Content-Type: application/problem+json
+# {"type":"https://excercise1.local/problems/403","title":"Acceso denegado","status":403,"detail":"El token no tiene el permiso requerido","instance":"/api/courses"}

@@ -5,10 +5,43 @@ info:
   description: API para registrar estudiantes y cursos, asignar cursos y consultar asignaciones en PostgreSQL.
 servers:
   - url: http://localhost:8080
+security:
+  - bearerAuth: []
 paths:
+  /api/auth/login:
+    post:
+      summary: Obtener un token Bearer
+      description: Autentica una de las cuentas iniciales configuradas en el entorno y emite un JWT.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Token emitido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400':
+          description: Entrada inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '401':
+          description: Credenciales inválidas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
   /api/students:
     post:
       summary: Registrar estudiante
+      description: Requiere el rol ADMIN.
       requestBody:
         required: true
         content:
@@ -38,10 +71,14 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /api/courses:
     post:
       summary: Registrar curso
-      description: El cupo disponible inicia con el mismo valor que capacity.
+      description: Requiere el permiso courses:write. El cupo disponible inicia con el mismo valor que capacity.
       requestBody:
         required: true
         content:
@@ -71,6 +108,10 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /api/students/{studentId}/courses:
     parameters:
       - name: studentId
@@ -82,7 +123,7 @@ paths:
           minimum: 1
     post:
       summary: Asignar curso a estudiante
-      description: En una transacción bloquea el curso, descuenta un cupo y registra assignedAt. Si el curso está lleno, no modifica ninguna tabla. Las asignaciones repetidas se rechazan.
+      description: Requiere el permiso enrollments:write. En una transacción bloquea el curso, descuenta un cupo y registra assignedAt. Si el curso está lleno, no modifica ninguna tabla. Las asignaciones repetidas se rechazan.
       requestBody:
         required: true
         content:
@@ -122,8 +163,13 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
     get:
       summary: Consultar cursos asignados a un estudiante
+      description: Requiere el permiso enrollments:read.
       parameters:
         - name: studentId
           in: path
@@ -147,10 +193,14 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /api/courses/{code}/students:
     get:
       summary: Consultar estudiantes asignados a un curso
-      description: Filtra por la fecha de asignación, con límites from y to inclusivos en formato RFC 3339.
+      description: Requiere el permiso courses:read. Filtra por la fecha de asignación, con límites from y to inclusivos en formato RFC 3339.
       parameters:
         - name: code
           in: path
@@ -193,8 +243,51 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    Unauthorized:
+      description: Token Bearer ausente, inválido o vencido
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    Forbidden:
+      description: El usuario autenticado no tiene el permiso requerido
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
   schemas:
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+          format: password
+    LoginResponse:
+      type: object
+      required: [accessToken, tokenType, expiresAt]
+      properties:
+        accessToken:
+          type: string
+        tokenType:
+          type: string
+          example: Bearer
+        expiresAt:
+          type: string
+          format: date-time
     CreateStudent:
       type: object
       required: [studentCard, name, email]

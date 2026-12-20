@@ -7,6 +7,8 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import java.net.URI;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -14,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@SecurityRequirement(name = "bearerAuth")
 public class CreateStudentEndpoint {
   private final CreateStudentUseCase useCase;
 
@@ -22,6 +25,7 @@ public class CreateStudentEndpoint {
   }
 
   @PostMapping("/api/students")
+  @Operation(description = "Requiere el rol ADMIN.")
   public ResponseEntity<CreateStudentResponse> create(
       @Valid @RequestBody CreateStudentRequest request) {
     CreateStudentResult result = useCase.handle(WebMapper.toCommand(request));

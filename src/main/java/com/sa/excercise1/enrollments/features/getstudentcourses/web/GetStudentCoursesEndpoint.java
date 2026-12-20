@@ -4,6 +4,8 @@ import com.sa.excercise1.enrollments.features.getstudentcourses.application.GetS
 import com.sa.excercise1.enrollments.features.getstudentcourses.application.GetStudentCoursesResult;
 import com.sa.excercise1.enrollments.features.getstudentcourses.application.GetStudentCoursesUseCase;
 import jakarta.validation.constraints.Positive;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import java.util.List;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -12,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @Validated
+@SecurityRequirement(name = "bearerAuth")
 public class GetStudentCoursesEndpoint {
   private final GetStudentCoursesUseCase useCase;
 
@@ -20,6 +23,7 @@ public class GetStudentCoursesEndpoint {
   }
 
   @GetMapping("/api/students/{studentId}/courses")
+  @Operation(description = "Requiere el permiso enrollments:read.")
   public List<GetStudentCoursesResponse> get(
       @PathVariable @Positive(message = "El identificador del estudiante debe ser positivo")
           Long studentId) {

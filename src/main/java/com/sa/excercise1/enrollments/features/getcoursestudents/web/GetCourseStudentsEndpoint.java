@@ -6,6 +6,8 @@ import com.sa.excercise1.enrollments.features.getcoursestudents.application.GetC
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import java.time.OffsetDateTime;
 import java.util.List;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -17,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @Validated
+@SecurityRequirement(name = "bearerAuth")
 public class GetCourseStudentsEndpoint {
   private final GetCourseStudentsUseCase useCase;
 
@@ -25,6 +28,7 @@ public class GetCourseStudentsEndpoint {
   }
 
   @GetMapping("/api/courses/{code}/students")
+  @Operation(description = "Requiere el permiso courses:read.")
   public List<GetCourseStudentsResponse> list(
       @PathVariable
           @NotBlank(message = "El código del curso es obligatorio")

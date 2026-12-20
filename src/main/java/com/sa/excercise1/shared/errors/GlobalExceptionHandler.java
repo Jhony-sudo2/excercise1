@@ -1,5 +1,6 @@
 package com.sa.excercise1.shared.errors;
 
+import com.sa.excercise1.auth.features.login.application.exception.InvalidCredentialsException;
 import com.sa.excercise1.enrollments.application.exception.CourseFullException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
@@ -18,6 +19,11 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+  @ExceptionHandler(InvalidCredentialsException.class)
+  ProblemDetail invalidCredentials(InvalidCredentialsException ex, HttpServletRequest req) {
+    return problem(HttpStatus.UNAUTHORIZED, "No autenticado", ex.getMessage(), req);
+  }
+
   @ExceptionHandler(NotFoundException.class)
   ProblemDetail notFound(NotFoundException ex, HttpServletRequest req) {
     return problem(HttpStatus.NOT_FOUND, "Recurso no encontrado", ex.getMessage(), req);
