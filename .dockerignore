@@ -1,0 +1,5 @@
+# Solo entra al contexto lo que la compilación necesita
+*
+!pom.xml
+!src
+src/test

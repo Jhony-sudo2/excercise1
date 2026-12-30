@@ -1,4 +1,26 @@
 services:
+  api:
+    image: ${API_IMAGE:-jhony19/excercise1:1.0.0}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE-json}
+      # logServerErrorDetail=false evita que los valores de las filas lleguen al log
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}?logServerErrorDetail=false
+      DB_USERNAME: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_ISSUER: ${JWT_ISSUER:-excercise1-api}
+      JWT_SECRET_BASE64: ${JWT_SECRET_BASE64:?Configura JWT_SECRET_BASE64 en .env}
+      JWT_EXPIRATION: ${JWT_EXPIRATION:-PT15M}
+      AUTH_ADMIN_USERNAME: ${AUTH_ADMIN_USERNAME:?Configura AUTH_ADMIN_USERNAME en .env}
+      AUTH_ADMIN_PASSWORD: ${AUTH_ADMIN_PASSWORD:?Configura AUTH_ADMIN_PASSWORD en .env}
+      AUTH_STUDENT_USERNAME: ${AUTH_STUDENT_USERNAME:?Configura AUTH_STUDENT_USERNAME en .env}
+      AUTH_STUDENT_PASSWORD: ${AUTH_STUDENT_PASSWORD:?Configura AUTH_STUDENT_PASSWORD en .env}
+    ports:
+      - "${API_PORT:-8080}:8080"
+
   postgres:
     image: postgres:17-alpine
     restart: unless-stopped

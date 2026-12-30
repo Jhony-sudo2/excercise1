@@ -1,0 +1,8 @@
+# Perfil "json": una línea JSON por evento; el MDC (correlationId) se incluye automáticamente
+spring:
+  main:
+    banner-mode: "off"
+logging:
+  structured:
+    format:
+      console: logstash

@@ -29,3 +29,22 @@ security:
     student:
       username: ${AUTH_STUDENT_USERNAME}
       password: ${AUTH_STUDENT_PASSWORD}
+logging:
+  pattern:
+    correlation: "[%X{correlationId:-}] "
+management:
+  endpoints:
+    access:
+      default: none
+    web:
+      exposure:
+        include: health
+      discovery:
+        enabled: false
+  endpoint:
+    health:
+      access: read-only
+      show-details: never
+      show-components: never
+      probes:
+        enabled: false

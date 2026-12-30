@@ -7,10 +7,13 @@ import jakarta.validation.ConstraintViolationException;
 import java.net.URI;
 import java.util.Map;
 import java.util.TreeMap;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -19,6 +22,8 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+  private static final Logger LOG = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
   @ExceptionHandler(InvalidCredentialsException.class)
   ProblemDetail invalidCredentials(InvalidCredentialsException ex, HttpServletRequest req) {
     return problem(HttpStatus.UNAUTHORIZED, "No autenticado", ex.getMessage(), req);
@@ -98,6 +103,12 @@ public class GlobalExceptionHandler {
 
   @ExceptionHandler(Exception.class)
   ProblemDetail unexpected(Exception ex, HttpServletRequest req) {
+    // Errores HTTP propios de Spring (ruta inexistente, método no permitido...): no son fallos internos
+    if (ex instanceof ErrorResponse error && error.getStatusCode().is4xxClientError()) {
+      HttpStatus status = HttpStatus.valueOf(error.getStatusCode().value());
+      return problem(status, "Solicitud no atendida", status.getReasonPhrase(), req);
+    }
+    LOG.error("Error no controlado", ex);
     return problem(
         HttpStatus.INTERNAL_SERVER_ERROR, "Error interno", "Ocurrió un error inesperado", req);
   }
